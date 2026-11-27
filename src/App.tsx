@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calendar } from 'lucide-react';
+import { Calendar, ChevronDown } from 'lucide-react';
 import type { FunnelVision, OfficeId } from './types/funnel';
 import {
   MONTHLY_CONSOLIDATIONS,
@@ -149,22 +149,18 @@ export function App() {
         {activeTab === 'visual' && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Escritório */}
-              <div className="inline-flex rounded-lg bg-[#1F1F23] p-0.5 border border-[#2A2A30]">
-                {(['SISCOM', 'ABJ'] as OfficeId[]).map((off) => (
-                  <button
-                    key={off}
-                    type="button"
-                    onClick={() => setOfficeId(off)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
-                      officeId === off
-                        ? 'bg-[#F4F4F5] text-[#18181B]'
-                        : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-                    }`}
-                  >
-                    {off}
-                  </button>
-                ))}
+              {/* Escritório (Dropdown) */}
+              <div className="relative inline-flex items-center">
+                <select
+                  value={officeId}
+                  onChange={(e) => setOfficeId(e.target.value as OfficeId)}
+                  aria-label="Selecionar escritório"
+                  className="appearance-none rounded-lg bg-[#F4F4F5] text-[#18181B] pl-3.5 pr-8 py-1.5 text-xs font-bold border border-[#E4E4E7] focus:outline-none cursor-pointer"
+                >
+                  <option value="SISCOM">SISCOM</option>
+                  <option value="ABJ">ABJ</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#18181B] pointer-events-none absolute right-2.5" />
               </div>
 
               {/* Visão */}

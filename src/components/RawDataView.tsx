@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+ChevronDown,
 ClipboardPaste,
 Download,
 Edit3,
@@ -97,19 +98,17 @@ return (
 <div className="space-y-5">
 <div className="bg-[#1F1F23] border border-[#2C2C32] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 <div className="flex flex-wrap items-center gap-2.5">
-<div className="inline-flex rounded-xl bg-[#18181B] p-1 border border-[#2A2A30]">
-{(['SISCOM', 'ABJ'] as OfficeId[]).map((off) => (
-<button
-key={off}
-type="button"
-onClick={() => onChangeOffice(off)}
-className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-officeId === off ? 'bg-[#F4F4F5] text-[#18181B]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-}`}
+<div className="relative inline-flex items-center">
+<select
+value={officeId}
+onChange={(e) => onChangeOffice(e.target.value as OfficeId)}
+aria-label="Selecionar escritório"
+className="appearance-none rounded-xl bg-[#F4F4F5] text-[#18181B] pl-3.5 pr-8 py-1.5 text-xs font-bold border border-[#E4E4E7] focus:outline-none cursor-pointer"
 >
-{off}
-</button>
-))}
+<option value="SISCOM">SISCOM</option>
+<option value="ABJ">ABJ</option>
+</select>
+<ChevronDown className="w-3.5 h-3.5 text-[#18181B] pointer-events-none absolute right-2.5" />
 </div>
 <div className="inline-flex rounded-xl bg-[#18181B] p-1 border border-[#2A2A30]">
 {(['Discador', 'AGV'] as ChannelType[]).map((ch) => (
