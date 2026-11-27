@@ -37,10 +37,10 @@ export const STAGE_RULES: StageRuleInfo[] = [
 {
 stageIndex: 0,
 shortTitle: 'Base / Mailing',
-discadorLabelUnicos: 'Mailing · CNPJ+telefone*',
-discadorLabelAcumulado: 'Mailing · CNPJ+telefone*',
-agvLabelUnicos: 'Base · CNPJs',
-agvLabelAcumulado: 'Base · CNPJs',
+discadorLabelUnicos: 'Mailing*',
+discadorLabelAcumulado: 'Mailing*',
+agvLabelUnicos: 'Base',
+agvLabelAcumulado: 'Base',
 summary:
 'Volume de entrada disponibilizado ou trabalhado no canal no período selecionado.',
 discadorRule:
@@ -51,9 +51,9 @@ agvRule:
 {
 stageIndex: 1,
 shortTitle: 'Discagens',
-discadorLabelUnicos: 'Discagens · telefones',
+discadorLabelUnicos: 'Discagens',
 discadorLabelAcumulado: 'Discagens · tentativas',
-agvLabelUnicos: 'Discagens · CNPJs',
+agvLabelUnicos: 'Discagens',
 agvLabelAcumulado: 'Discagens · tentativas',
 summary:
 'Esforço de acionamento realizado pelo canal. Na visão Únicos mede alcance distinto; na visão Acumulado mede volume total de tentativas (Spin).',
@@ -65,9 +65,9 @@ agvRule:
 {
 stageIndex: 2,
 shortTitle: 'Atendidas (Pessoa)',
-discadorLabelUnicos: 'Atendidas · telefones',
+discadorLabelUnicos: 'Atendidas',
 discadorLabelAcumulado: 'Atendidas · ligações',
-agvLabelUnicos: 'Atendidas · CNPJs',
+agvLabelUnicos: 'Atendidas',
 agvLabelAcumulado: 'Atendidas · ligações',
 summary:
 'Chamadas efetivamente atendidas por pessoa humana, descartando caixa postal, secretária eletrônica e atendimento automático.',
@@ -79,9 +79,9 @@ agvRule:
 {
 stageIndex: 3,
 shortTitle: 'CPC (Contato com a Pessoa Certa)',
-discadorLabelUnicos: 'CPC · CNPJs',
+discadorLabelUnicos: 'CPC',
 discadorLabelAcumulado: 'CPC · tabulações',
-agvLabelUnicos: 'CPC · CNPJs',
+agvLabelUnicos: 'CPC',
 agvLabelAcumulado: 'CPC · interações',
 summary:
 'Interações produtivas onde houve diálogo qualificado ou identificação junto ao decisor/empresa (a partir desta etapa o funil único é medido em CNPJs).',
@@ -93,7 +93,7 @@ agvRule:
 {
 stageIndex: 4,
 shortTitle: 'Leads / Indicações',
-discadorLabelUnicos: 'Leads · CNPJs',
+discadorLabelUnicos: 'Leads',
 discadorLabelAcumulado: 'Leads · tabulações',
 agvLabelUnicos: 'Leads (transf./SMS)',
 agvLabelAcumulado: 'Leads (transf./SMS)',
