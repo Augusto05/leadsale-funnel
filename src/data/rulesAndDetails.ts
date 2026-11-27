@@ -1,10 +1,13 @@
 import type {
 MonthlyConsolidation,
+MonthlyDetailC6,
 OfficeId,
 OfficePremises,
 OfficeProfile,
 StageRuleInfo,
 } from '../types/funnel';
+import { MONTHLY_DETAILS_C6 as SISCOM_DETAILS_C6 } from './c6DetailsSeed';
+import { ABJ_MONTHLY_CONSOLIDATIONS, ABJ_MONTHLY_DETAILS_C6 } from './abjMonthly';
 export const OFFICE_PROFILES: Record<OfficeId, OfficeProfile> = {
 SISCOM: {
 id: 'SISCOM',
@@ -23,14 +26,14 @@ ABJ: {
 id: 'ABJ',
 name: 'ABJ',
 fullName: 'ABJ · Consultoria C6 Bank',
-discadorSubtitle: '● Discador · Operação C6 Bank ABJ',
+discadorSubtitle: '● Discador Lemit Vox · campanha C6DISCADOR',
 agvSubtitle: '● AGV · Operação C6 Bank ABJ',
 discadorFootnote:
-'* Mailing = pares CNPJ + telefone novos carregados no discador da ABJ (sem reenvios ou duplicados no mesmo dia).',
+'* Base = telefones únicos discados na campanha C6DISCADOR (o relatório de mailings subidos na Lemit não vem no CDR). CPC, Leads e Contas seguem as regras PF_CPC, PF_INDICACAO e Performance.',
 agvFootnote:
 'Base do AGV = CNPJs com discagem no período para o escritório ABJ. Custo e metas configuráveis na aba Premissas.',
 referenceDateNote:
-'Estrutura pronta para armazenamento e visualização dos dados do discador e AGV da ABJ.',
+'CDR Lemit Vox (C6DISCADOR) + Tabulações CRM + Contas Performance até 27/11/2026.',
 },
 };
 export const STAGE_RULES: StageRuleInfo[] = [
@@ -249,6 +252,7 @@ campanhasBreakdown: [
 { label: 'Campanha LIGHT: leads / contas', value: '48 / 1', note: '24.999 tentativas' },
 ],
 },
+...ABJ_MONTHLY_CONSOLIDATIONS,
 ];
 export const DEFAULT_PREMISES: Record<OfficeId, OfficePremises> = {
 SISCOM: {
@@ -308,7 +312,10 @@ custoPorContaMax: 40,
 },
 },
 };
-export { MONTHLY_DETAILS_C6 } from './c6DetailsSeed';
+export const MONTHLY_DETAILS_C6: MonthlyDetailC6[] = [
+...SISCOM_DETAILS_C6,
+...ABJ_MONTHLY_DETAILS_C6,
+];
 export const ECOSYSTEM_CONTEXT = {
 fontes: [
 {

@@ -6,4 +6,5 @@ dist-ssr
 .vercel
 .env
 .env.*
+abj/
 .env*
