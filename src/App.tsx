@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calendar, ChevronDown } from 'lucide-react';
+import { Calendar, ChevronDown, Download } from 'lucide-react';
 import type { FunnelVision, OfficeId } from './types/funnel';
 import {
   MONTHLY_CONSOLIDATIONS,
@@ -120,29 +120,41 @@ export function App() {
             Funil C6 por canal
           </h1>
 
-          <nav className="inline-flex items-center gap-1 rounded-lg bg-[#1F1F23] p-1 border border-[#2A2A30]">
-            {[
-              { id: 'visual', label: 'Funil' },
-              {
-                id: 'raw',
-                label: customRecordsCount > 0 ? `Dados Brutos (${customRecordsCount})` : 'Dados Brutos',
-              },
-              { id: 'details', label: 'Detalhe C6' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id as ActiveTab)}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
-                  activeTab === tab.id
-                    ? 'bg-[#F4F4F5] text-[#18181B]'
-                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
+          <div className="flex items-center gap-2">
+            <nav className="inline-flex items-center gap-1 rounded-lg bg-[#1F1F23] p-1 border border-[#2A2A30]">
+              {[
+                { id: 'visual', label: 'Funil' },
+                {
+                  id: 'raw',
+                  label: customRecordsCount > 0 ? `Dados Brutos (${customRecordsCount})` : 'Dados Brutos',
+                },
+                { id: 'details', label: 'Detalhe C6' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id as ActiveTab)}
+                  className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+                    activeTab === tab.id
+                      ? 'bg-[#F4F4F5] text-[#18181B]'
+                      : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
+
+            <a
+              href="/Funil_C6_LeadSale.xlsx"
+              download="Funil_C6_LeadSale.xlsx"
+              title="Baixar planilha Excel interativa com o mesmo layout"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1F1F23] border border-[#2A2A30] text-xs font-semibold text-[#D4D4D8] hover:text-[#FAFAFA] hover:border-[#3F3F46] transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Excel</span>
+            </a>
+          </div>
         </header>
 
         {/* Compact Minimalist Filter Strip */}
