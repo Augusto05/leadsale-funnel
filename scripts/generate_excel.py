@@ -92,7 +92,7 @@ FILL_KPI = PatternFill('solid', fgColor=C_BG_KPI)
 FILL_WHITE = PatternFill('solid', fgColor=C_BG_WHITE)
 FILL_EDIT = PatternFill('solid', fgColor=C_BG_EDIT)
 
-FONT_FAMILY = 'Calibri'
+FONT_FAMILY = 'Aptos'
 
 
 def fnt(size=11, bold=False, color=C_TXT_MAIN, italic=False):
@@ -131,85 +131,24 @@ def merge_and_set(ws, min_col, min_row, max_col, max_row, value=None, fill=None,
 
 
 # =============================================================================
-# OOXML DrawingML Rounded-Corner Mask Generator
+# OOXML DrawingML Rounded-Corner & Seamless Vector Border Generator
 # =============================================================================
-def build_corner_mask_anchor(shape_id: int, name: str, min_col: int, min_row: int, max_col: int, max_row: int,
-                             mask_hex: str, radius_pt: float = 7.0, corners=('tl', 'tr', 'br', 'bl'),
-                             border_hex: str = None) -> str:
-    """
-    Creates an <xdr:twoCellAnchor> spanning exact cell boundaries:
-      from = (min_col-1, 0, min_row-1, 0)
-      to   = (max_col,   0, max_row,   0)
-    Draws ONLY the tiny concave corner masks in `mask_hex` (plus optional 0.75pt curved stroke in `border_hex`),
-    leaving 99% of the interior empty so native Excel cell values and clicks work seamlessly!
-    """
-    c0, r0 = min_col - 1, min_row - 1
-    c1, r1 = max_col, max_row
-    rad = int(round(radius_pt * 12700))
-    k1 = int(round(rad * 0.447715))  # 1 - 0.552285 exact circular cubic Bézier constant
+INSET_EMU = 6350      # 0.5pt inward trim on all 4 sides to cover HiDPI cell-fill subpixel overhang
+OVER_BR_EMU = 25400   # 2.0pt outward mask past right & bottom gridlines (zero right/bottom bleed!)
+STROKE_W_EMU = 11430  # 0.9pt crisp vector border stroke
 
-    fill_subpaths = []
-    arc_subpaths = []
 
-    if 'tl' in corners:
-        fill_subpaths.append(
-            '<a:moveTo><a:pt x="0" y="0"/></a:moveTo>'
-            '<a:lnTo><a:pt x="rad" y="0"/></a:lnTo>'
-            '<a:cubicBezTo><a:pt x="k1" y="0"/><a:pt x="0" y="k1"/><a:pt x="0" y="rad"/></a:cubicBezTo>'
-            '<a:close/>'
-        )
-        arc_subpaths.append(
-            '<a:moveTo><a:pt x="rad" y="0"/></a:moveTo>'
-            '<a:cubicBezTo><a:pt x="k1" y="0"/><a:pt x="0" y="k1"/><a:pt x="0" y="rad"/></a:cubicBezTo>'
-        )
-
-    if 'tr' in corners:
-        fill_subpaths.append(
-            '<a:moveTo><a:pt x="r" y="0"/></a:moveTo>'
-            '<a:lnTo><a:pt x="r" y="rad"/></a:lnTo>'
-            '<a:cubicBezTo><a:pt x="r" y="k1"/><a:pt x="rk1" y="0"/><a:pt x="rx" y="0"/></a:cubicBezTo>'
-            '<a:close/>'
-        )
-        arc_subpaths.append(
-            '<a:moveTo><a:pt x="r" y="rad"/></a:moveTo>'
-            '<a:cubicBezTo><a:pt x="r" y="k1"/><a:pt x="rk1" y="0"/><a:pt x="rx" y="0"/></a:cubicBezTo>'
-        )
-
-    if 'br' in corners:
-        fill_subpaths.append(
-            '<a:moveTo><a:pt x="r" y="b"/></a:moveTo>'
-            '<a:lnTo><a:pt x="rx" y="b"/></a:lnTo>'
-            '<a:cubicBezTo><a:pt x="rk1" y="b"/><a:pt x="r" y="bk1"/><a:pt x="r" y="by"/></a:cubicBezTo>'
-            '<a:close/>'
-        )
-        arc_subpaths.append(
-            '<a:moveTo><a:pt x="rx" y="b"/></a:moveTo>'
-            '<a:cubicBezTo><a:pt x="rk1" y="b"/><a:pt x="r" y="bk1"/><a:pt x="r" y="by"/></a:cubicBezTo>'
-        )
-
-    if 'bl' in corners:
-        fill_subpaths.append(
-            '<a:moveTo><a:pt x="0" y="b"/></a:moveTo>'
-            '<a:lnTo><a:pt x="0" y="by"/></a:lnTo>'
-            '<a:cubicBezTo><a:pt x="0" y="bk1"/><a:pt x="k1" y="b"/><a:pt x="rad" y="b"/></a:cubicBezTo>'
-            '<a:close/>'
-        )
-        arc_subpaths.append(
-            '<a:moveTo><a:pt x="0" y="by"/></a:moveTo>'
-            '<a:cubicBezTo><a:pt x="0" y="bk1"/><a:pt x="k1" y="b"/><a:pt x="rad" y="b"/></a:cubicBezTo>'
-        )
-
-    paths_xml = f'<a:path stroke="false">{"".join(fill_subpaths)}</a:path>'
-    if border_hex:
-        paths_xml += f'<a:path fill="none">{"".join(arc_subpaths)}</a:path>'
-        ln_xml = f'<a:ln w="9525"><a:solidFill><a:srgbClr val="{border_hex}"/></a:solidFill></a:ln>'
-    else:
-        ln_xml = '<a:ln><a:noFill/></a:ln>'
-
+def _sp_wrap(shape_id: int, name: str, c0: int, c0_off: int, r0: int, r0_off: int,
+             c1: int, c1_off: int, r1: int, r1_off: int, gd_xml: str, paths_xml: str,
+             mask_hex: str, border_hex: str = None) -> str:
+    ln_xml = (
+        f'<a:ln w="{STROKE_W_EMU}"><a:solidFill><a:srgbClr val="{border_hex}"/></a:solidFill></a:ln>'
+        if border_hex else '<a:ln><a:noFill/></a:ln>'
+    )
     return f"""
     <xdr:twoCellAnchor editAs="twoCell">
-      <xdr:from><xdr:col>{c0}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{r0}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
-      <xdr:to><xdr:col>{c1}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{r1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+      <xdr:from><xdr:col>{c0}</xdr:col><xdr:colOff>{c0_off}</xdr:colOff><xdr:row>{r0}</xdr:row><xdr:rowOff>{r0_off}</xdr:rowOff></xdr:from>
+      <xdr:to><xdr:col>{c1}</xdr:col><xdr:colOff>{c1_off}</xdr:colOff><xdr:row>{r1}</xdr:row><xdr:rowOff>{r1_off}</xdr:rowOff></xdr:to>
       <xdr:sp macro="" textlink="">
         <xdr:nvSpPr>
           <xdr:cNvPr id="{shape_id}" name="{name}"/>
@@ -219,14 +158,7 @@ def build_corner_mask_anchor(shape_id: int, name: str, min_col: int, min_row: in
           <a:xfrm><a:off x="0" y="0"/><a:ext cx="100000" cy="100000"/></a:xfrm>
           <a:custGeom>
             <a:avLst/>
-            <a:gdLst>
-              <a:gd name="rad" fmla="val {rad}"/>
-              <a:gd name="k1" fmla="val {k1}"/>
-              <a:gd name="rx" fmla="+- r 0 rad"/>
-              <a:gd name="rk1" fmla="+- r 0 k1"/>
-              <a:gd name="by" fmla="+- b 0 rad"/>
-              <a:gd name="bk1" fmla="+- b 0 k1"/>
-            </a:gdLst>
+            <a:gdLst>{gd_xml}</a:gdLst>
             <a:ahLst/>
             <a:cxnLst/>
             <a:rect l="l" t="t" r="r" b="b"/>
@@ -238,6 +170,167 @@ def build_corner_mask_anchor(shape_id: int, name: str, min_col: int, min_row: in
       </xdr:sp>
       <xdr:clientData fLocksWithSheet="1"/>
     </xdr:twoCellAnchor>"""
+
+
+def build_rounded_box_anchor(shape_id: int, name: str, min_col: int, min_row: int, max_col: int, max_row: int,
+                             mask_hex: str, radius_pt: float = 7.0, border_hex: str = None) -> str:
+    """
+    Full-box rounded mask + optional closed continuous rounded-rectangle vector stroke.
+    Extends OVER_BR_EMU (2pt) past right and bottom gridlines and trims INSET_EMU (0.5pt) inward
+    on all 4 edges so NO straight cell fill or cell border ever peeks out on bottom or right!
+    """
+    rad = int(round(radius_pt * 12700))
+    k1 = int(round(rad * 0.447715))
+    over_plus = OVER_BR_EMU + INSET_EMU
+
+    gd_xml = f"""
+      <a:gd name="il" fmla="val {INSET_EMU}"/>
+      <a:gd name="it" fmla="val {INSET_EMU}"/>
+      <a:gd name="ovp" fmla="val {over_plus}"/>
+      <a:gd name="ir" fmla="+- r 0 ovp"/>
+      <a:gd name="ib" fmla="+- b 0 ovp"/>
+      <a:gd name="rad" fmla="val {rad}"/>
+      <a:gd name="k1" fmla="val {k1}"/>
+      <a:gd name="lx" fmla="+- il rad 0"/>
+      <a:gd name="lk1" fmla="+- il k1 0"/>
+      <a:gd name="ty" fmla="+- it rad 0"/>
+      <a:gd name="tk1" fmla="+- it k1 0"/>
+      <a:gd name="rx" fmla="+- ir 0 rad"/>
+      <a:gd name="rk1" fmla="+- ir 0 k1"/>
+      <a:gd name="by" fmla="+- ib 0 rad"/>
+      <a:gd name="bk1" fmla="+- ib 0 k1"/>"""
+
+    fill_subpaths = (
+        # 4 outer edge guard strips (top, bottom, left, right)
+        '<a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="r" y="0"/></a:lnTo><a:lnTo><a:pt x="r" y="it"/></a:lnTo><a:lnTo><a:pt x="0" y="it"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="0" y="ib"/></a:moveTo><a:lnTo><a:pt x="r" y="ib"/></a:lnTo><a:lnTo><a:pt x="r" y="b"/></a:lnTo><a:lnTo><a:pt x="0" y="b"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="0" y="it"/></a:moveTo><a:lnTo><a:pt x="il" y="it"/></a:lnTo><a:lnTo><a:pt x="il" y="ib"/></a:lnTo><a:lnTo><a:pt x="0" y="ib"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="ir" y="it"/></a:moveTo><a:lnTo><a:pt x="r" y="it"/></a:lnTo><a:lnTo><a:pt x="r" y="ib"/></a:lnTo><a:lnTo><a:pt x="ir" y="ib"/></a:lnTo><a:close/>'
+        # 4 concave corners inside (il, it)..(ir, ib)
+        '<a:moveTo><a:pt x="il" y="it"/></a:moveTo><a:lnTo><a:pt x="lx" y="it"/></a:lnTo><a:cubicBezTo><a:pt x="lk1" y="it"/><a:pt x="il" y="tk1"/><a:pt x="il" y="ty"/></a:cubicBezTo><a:close/>'
+        '<a:moveTo><a:pt x="ir" y="it"/></a:moveTo><a:lnTo><a:pt x="ir" y="ty"/></a:lnTo><a:cubicBezTo><a:pt x="ir" y="tk1"/><a:pt x="rk1" y="it"/><a:pt x="rx" y="it"/></a:cubicBezTo><a:close/>'
+        '<a:moveTo><a:pt x="ir" y="ib"/></a:moveTo><a:lnTo><a:pt x="rx" y="ib"/></a:lnTo><a:cubicBezTo><a:pt x="rk1" y="ib"/><a:pt x="ir" y="bk1"/><a:pt x="ir" y="by"/></a:cubicBezTo><a:close/>'
+        '<a:moveTo><a:pt x="il" y="ib"/></a:moveTo><a:lnTo><a:pt x="il" y="by"/></a:lnTo><a:cubicBezTo><a:pt x="il" y="bk1"/><a:pt x="lk1" y="ib"/><a:pt x="lx" y="ib"/></a:cubicBezTo><a:close/>'
+    )
+    paths_xml = f'<a:path stroke="false">{fill_subpaths}</a:path>'
+    if border_hex:
+        stroke_subpath = (
+            '<a:moveTo><a:pt x="lx" y="it"/></a:moveTo>'
+            '<a:lnTo><a:pt x="rx" y="it"/></a:lnTo>'
+            '<a:cubicBezTo><a:pt x="rk1" y="it"/><a:pt x="ir" y="tk1"/><a:pt x="ir" y="ty"/></a:cubicBezTo>'
+            '<a:lnTo><a:pt x="ir" y="by"/></a:lnTo>'
+            '<a:cubicBezTo><a:pt x="ir" y="bk1"/><a:pt x="rk1" y="ib"/><a:pt x="rx" y="ib"/></a:cubicBezTo>'
+            '<a:lnTo><a:pt x="lx" y="ib"/></a:lnTo>'
+            '<a:cubicBezTo><a:pt x="lk1" y="ib"/><a:pt x="il" y="bk1"/><a:pt x="il" y="by"/></a:cubicBezTo>'
+            '<a:lnTo><a:pt x="il" y="ty"/></a:lnTo>'
+            '<a:cubicBezTo><a:pt x="il" y="tk1"/><a:pt x="lk1" y="it"/><a:pt x="lx" y="it"/></a:cubicBezTo>'
+            '<a:close/>'
+        )
+        paths_xml += f'<a:path fill="none">{stroke_subpath}</a:path>'
+
+    return _sp_wrap(
+        shape_id, name,
+        min_col - 1, 0, min_row - 1, 0,
+        max_col, OVER_BR_EMU, max_row, OVER_BR_EMU,
+        gd_xml, paths_xml, mask_hex, border_hex
+    )
+
+
+def build_pill_pieces(start_id: int, name: str, min_col: int, min_row: int, max_col: int, max_row: int,
+                      mask_hex: str, radius_pt: float = 7.5, border_hex: str = None, row_ht_pt: float = 30.0) -> list[str]:
+    """
+    4-piece rounded pill (Left Cap, Right Cap, Middle Top Guard, Middle Bottom Guard) that leaves
+    the entire center interior of columns (min_col+1 .. max_col-1) 100% uncovered so Excel dropdowns
+    and date cells remain directly clickable, while masking all 4 edges & drawing a seamless vector border!
+    """
+    rad = int(round(radius_pt * 12700))
+    k1 = int(round(rad * 0.447715))
+    over_plus = OVER_BR_EMU + INSET_EMU
+    pieces = []
+
+    # 1. Left Cap: covers column min_col
+    gd_l = f"""
+      <a:gd name="il" fmla="val {INSET_EMU}"/>
+      <a:gd name="it" fmla="val {INSET_EMU}"/>
+      <a:gd name="ovp" fmla="val {over_plus}"/>
+      <a:gd name="ib" fmla="+- b 0 ovp"/>
+      <a:gd name="rad" fmla="val {rad}"/>
+      <a:gd name="k1" fmla="val {k1}"/>
+      <a:gd name="lx" fmla="+- il rad 0"/>
+      <a:gd name="lk1" fmla="+- il k1 0"/>
+      <a:gd name="ty" fmla="+- it rad 0"/>
+      <a:gd name="tk1" fmla="+- it k1 0"/>
+      <a:gd name="by" fmla="+- ib 0 rad"/>
+      <a:gd name="bk1" fmla="+- ib 0 k1"/>"""
+    fill_l = (
+        '<a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="r" y="0"/></a:lnTo><a:lnTo><a:pt x="r" y="it"/></a:lnTo><a:lnTo><a:pt x="0" y="it"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="0" y="ib"/></a:moveTo><a:lnTo><a:pt x="r" y="ib"/></a:lnTo><a:lnTo><a:pt x="r" y="b"/></a:lnTo><a:lnTo><a:pt x="0" y="b"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="0" y="it"/></a:moveTo><a:lnTo><a:pt x="il" y="it"/></a:lnTo><a:lnTo><a:pt x="il" y="ib"/></a:lnTo><a:lnTo><a:pt x="0" y="ib"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="il" y="it"/></a:moveTo><a:lnTo><a:pt x="lx" y="it"/></a:lnTo><a:cubicBezTo><a:pt x="lk1" y="it"/><a:pt x="il" y="tk1"/><a:pt x="il" y="ty"/></a:cubicBezTo><a:close/>'
+        '<a:moveTo><a:pt x="il" y="ib"/></a:moveTo><a:lnTo><a:pt x="il" y="by"/></a:lnTo><a:cubicBezTo><a:pt x="il" y="bk1"/><a:pt x="lk1" y="ib"/><a:pt x="lx" y="ib"/></a:cubicBezTo><a:close/>'
+    )
+    paths_l = f'<a:path stroke="false">{fill_l}</a:path>'
+    if border_hex:
+        stroke_l = (
+            '<a:moveTo><a:pt x="r" y="it"/></a:moveTo><a:lnTo><a:pt x="lx" y="it"/></a:lnTo>'
+            '<a:cubicBezTo><a:pt x="lk1" y="it"/><a:pt x="il" y="tk1"/><a:pt x="il" y="ty"/></a:cubicBezTo>'
+            '<a:lnTo><a:pt x="il" y="by"/></a:lnTo>'
+            '<a:cubicBezTo><a:pt x="il" y="bk1"/><a:pt x="lk1" y="ib"/><a:pt x="lx" y="ib"/></a:cubicBezTo>'
+            '<a:lnTo><a:pt x="r" y="ib"/></a:lnTo>'
+        )
+        paths_l += f'<a:path fill="none">{stroke_l}</a:path>'
+    pieces.append(_sp_wrap(start_id, f'{name}_L', min_col - 1, 0, min_row - 1, 0, min_col, 0, max_row, OVER_BR_EMU, gd_l, paths_l, mask_hex, border_hex))
+
+    # 2. Right Cap: covers column max_col + OVER_BR_EMU right overhang
+    gd_r = f"""
+      <a:gd name="it" fmla="val {INSET_EMU}"/>
+      <a:gd name="ovp" fmla="val {over_plus}"/>
+      <a:gd name="ir" fmla="+- r 0 ovp"/>
+      <a:gd name="ib" fmla="+- b 0 ovp"/>
+      <a:gd name="rad" fmla="val {rad}"/>
+      <a:gd name="k1" fmla="val {k1}"/>
+      <a:gd name="ty" fmla="+- it rad 0"/>
+      <a:gd name="tk1" fmla="+- it k1 0"/>
+      <a:gd name="rx" fmla="+- ir 0 rad"/>
+      <a:gd name="rk1" fmla="+- ir 0 k1"/>
+      <a:gd name="by" fmla="+- ib 0 rad"/>
+      <a:gd name="bk1" fmla="+- ib 0 k1"/>"""
+    fill_r = (
+        '<a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="r" y="0"/></a:lnTo><a:lnTo><a:pt x="r" y="it"/></a:lnTo><a:lnTo><a:pt x="0" y="it"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="0" y="ib"/></a:moveTo><a:lnTo><a:pt x="r" y="ib"/></a:lnTo><a:lnTo><a:pt x="r" y="b"/></a:lnTo><a:lnTo><a:pt x="0" y="b"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="ir" y="it"/></a:moveTo><a:lnTo><a:pt x="r" y="it"/></a:lnTo><a:lnTo><a:pt x="r" y="ib"/></a:lnTo><a:lnTo><a:pt x="ir" y="ib"/></a:lnTo><a:close/>'
+        '<a:moveTo><a:pt x="ir" y="it"/></a:moveTo><a:lnTo><a:pt x="ir" y="ty"/></a:lnTo><a:cubicBezTo><a:pt x="ir" y="tk1"/><a:pt x="rk1" y="it"/><a:pt x="rx" y="it"/></a:cubicBezTo><a:close/>'
+        '<a:moveTo><a:pt x="ir" y="ib"/></a:moveTo><a:lnTo><a:pt x="rx" y="ib"/></a:lnTo><a:cubicBezTo><a:pt x="rk1" y="ib"/><a:pt x="ir" y="bk1"/><a:pt x="ir" y="by"/></a:cubicBezTo><a:close/>'
+    )
+    paths_r = f'<a:path stroke="false">{fill_r}</a:path>'
+    if border_hex:
+        stroke_r = (
+            '<a:moveTo><a:pt x="0" y="it"/></a:moveTo><a:lnTo><a:pt x="rx" y="it"/></a:lnTo>'
+            '<a:cubicBezTo><a:pt x="rk1" y="it"/><a:pt x="ir" y="tk1"/><a:pt x="ir" y="ty"/></a:cubicBezTo>'
+            '<a:lnTo><a:pt x="ir" y="by"/></a:lnTo>'
+            '<a:cubicBezTo><a:pt x="ir" y="bk1"/><a:pt x="rk1" y="ib"/><a:pt x="rx" y="ib"/></a:cubicBezTo>'
+            '<a:lnTo><a:pt x="0" y="ib"/></a:lnTo>'
+        )
+        paths_r += f'<a:path fill="none">{stroke_r}</a:path>'
+    pieces.append(_sp_wrap(start_id + 1, f'{name}_R', max_col - 1, 0, min_row - 1, 0, max_col, OVER_BR_EMU, max_row, OVER_BR_EMU, gd_r, paths_r, mask_hex, border_hex))
+
+    if max_col - min_col >= 2:
+        # 3. Middle Top Strip (only top 2pt of row min_row across center columns)
+        gd_t = f'<a:gd name="it" fmla="val {INSET_EMU}"/>'
+        paths_t = '<a:path stroke="false"><a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="r" y="0"/></a:lnTo><a:lnTo><a:pt x="r" y="it"/></a:lnTo><a:lnTo><a:pt x="0" y="it"/></a:lnTo><a:close/></a:path>'
+        if border_hex:
+            paths_t += '<a:path fill="none"><a:moveTo><a:pt x="0" y="it"/></a:moveTo><a:lnTo><a:pt x="r" y="it"/></a:lnTo></a:path>'
+        pieces.append(_sp_wrap(start_id + 2, f'{name}_T', min_col, 0, min_row - 1, 0, max_col - 1, 0, min_row - 1, OVER_BR_EMU, gd_t, paths_t, mask_hex, border_hex))
+
+        # 4. Middle Bottom Strip (starts 2pt above bottom of max_row, ends 2pt below into max_row+1)
+        r0_bot_off = max(0, int(round((row_ht_pt - 2.0) * 12700)))
+        gd_b = f'<a:gd name="ovp" fmla="val {over_plus}"/><a:gd name="ib" fmla="+- b 0 ovp"/>'
+        paths_b = '<a:path stroke="false"><a:moveTo><a:pt x="0" y="ib"/></a:moveTo><a:lnTo><a:pt x="r" y="ib"/></a:lnTo><a:lnTo><a:pt x="r" y="b"/></a:lnTo><a:lnTo><a:pt x="0" y="b"/></a:lnTo><a:close/></a:path>'
+        if border_hex:
+            paths_b += '<a:path fill="none"><a:moveTo><a:pt x="0" y="ib"/></a:moveTo><a:lnTo><a:pt x="r" y="ib"/></a:lnTo></a:path>'
+        pieces.append(_sp_wrap(start_id + 3, f'{name}_B', min_col, 0, max_row - 1, r0_bot_off, max_col - 1, 0, max_row, OVER_BR_EMU, gd_b, paths_b, mask_hex, border_hex))
+
+    return pieces
 
 
 def inject_drawing_into_xlsx(xlsx_path: str, anchors_xml_list: list[str]):
@@ -284,6 +377,12 @@ def inject_drawing_into_xlsx(xlsx_path: str, anchors_xml_list: list[str]):
                     rel_tag = '<Relationship Id="rIdDrawing1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'
                     txt = txt.replace('</Relationships>', rel_tag + '</Relationships>')
                 data = txt.encode('utf-8')
+            elif item.filename == 'xl/theme/theme1.xml':
+                txt = data.decode('utf-8').replace('typeface="Calibri"', f'typeface="{FONT_FAMILY}"')
+                data = txt.encode('utf-8')
+            elif item.filename == 'xl/styles.xml':
+                txt = data.decode('utf-8').replace('val="Calibri"', f'val="{FONT_FAMILY}"')
+                data = txt.encode('utf-8')
             zout.writestr(item, data)
 
         zout.writestr('xl/drawings/drawing1.xml', drawing_xml.encode('utf-8'))
@@ -306,7 +405,9 @@ def build_workbook():
     ws_calc = wb.create_sheet('dados_calc')
     ws_calc.sheet_state = 'hidden'
 
-    # Register fast NamedStyle for dark canvas
+    # Register fast NamedStyle for dark canvas + update Normal default font to Aptos
+    if 'Normal' in wb._named_styles:
+        wb._named_styles['Normal'].font = Font(name=FONT_FAMILY, size=11)
     dark_canvas_style = NamedStyle(name='dark_canvas')
     dark_canvas_style.fill = FILL_PAGE
     dark_canvas_style.font = fnt(11, False, C_TXT_MAIN)
@@ -575,14 +676,14 @@ def build_workbook():
     # Generous Widescreen Micro-Grid Widths (Cols 1..55 -> ~215 char units = full 1920px screen at 100% zoom!)
     col_widths = {1: 3.0, 28: 3.4, 55: 3.0}
     for base_col in (2, 29):
-        col_widths[base_col] = 2.2
+        col_widths[base_col] = 2.8
         for c in range(base_col + 1, base_col + 5):     # Label zone (4 cols * 5.4 = 21.6)
             col_widths[c] = 5.4
         for c in range(base_col + 5, base_col + 21):    # 16 micro-cols for funnel bars (16 * 3.55 = 56.8)
             col_widths[c] = 3.55
         for c in range(base_col + 21, base_col + 25):   # % da base zone (4 cols * 4.5 = 18.0)
             col_widths[c] = 4.5
-        col_widths[base_col + 25] = 2.2
+        col_widths[base_col + 25] = 2.8
 
     for c_idx, w in col_widths.items():
         ws_vis.column_dimensions[get_column_letter(c_idx)].width = w
@@ -594,26 +695,21 @@ def build_workbook():
         nonlocal next_shape_id
         next_shape_id += 1
         drawing_anchors.append(
-            build_corner_mask_anchor(next_shape_id, f'{name}_{next_shape_id}', min_c, min_r, max_c, max_r, mask_hex, radius_pt, ('tl', 'tr', 'br', 'bl'), border_hex)
+            build_rounded_box_anchor(next_shape_id, f'{name}_{next_shape_id}', min_c, min_r, max_c, max_r, mask_hex, radius_pt, border_hex)
         )
 
     def add_clickable_pill_caps(min_c, min_r, max_c, max_r, mask_hex, radius_pt=7.5, border_hex=None, name='PillCap'):
-        """Rounds ONLY the leftmost col and rightmost col so the center cols remain 100% clickable!"""
+        """4-piece rounded pill leaving center cols 100% uncovered & clickable!"""
         nonlocal next_shape_id
-        next_shape_id += 1
-        drawing_anchors.append(
-            build_corner_mask_anchor(next_shape_id, f'{name}_L_{next_shape_id}', min_c, min_r, min_c, max_r, mask_hex, radius_pt, ('tl', 'bl'), border_hex)
-        )
-        next_shape_id += 1
-        drawing_anchors.append(
-            build_corner_mask_anchor(next_shape_id, f'{name}_R_{next_shape_id}', max_c, min_r, max_c, max_r, mask_hex, radius_pt, ('tr', 'br'), border_hex)
-        )
+        pieces = build_pill_pieces(next_shape_id + 1, f'{name}_{next_shape_id}', min_c, min_r, max_c, max_r, mask_hex, radius_pt, border_hex, row_ht_pt=30.0)
+        next_shape_id += 4
+        drawing_anchors.extend(pieces)
 
     # Row heights
     ws_vis.row_dimensions[1].height = 14
     ws_vis.row_dimensions[2].height = 36
     ws_vis.row_dimensions[3].height = 10
-    ws_vis.row_dimensions[4].height = 16
+    ws_vis.row_dimensions[4].height = 18
     ws_vis.row_dimensions[5].height = 30
     ws_vis.row_dimensions[6].height = 14
 
@@ -624,18 +720,12 @@ def build_workbook():
     for c in range(2, 55):
         ws_vis.cell(2, c).border = Border(bottom=thin_div)
 
-    # Filter Strip Labels (Row 4) & Rounded Clickable Selectors (Row 5)
-    # Selector spans:
-    #   Escritório: Cols 2..6 (B5:F5) -> middle C5:E5 is 100% unobstructed!
-    #   Visão:      Cols 8..12 (H5:L5) -> middle I5:K5 is 100% unobstructed!
-    #   Período:    Cols 14..20 (N5:T5) -> middle O5:S5 is 100% unobstructed!
-    #   De:         Cols 40..45 (AN5:AS5) -> middle AO5:AR5 is 100% unobstructed!
-    #   Até:        Cols 48..54 (AV5:BB5) -> middle AW5:BA5 is 100% unobstructed!
-    merge_and_set(ws_vis, 2, 4, 6, 4, 'ESCRITÓRIO', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('left', 'bottom'))
-    merge_and_set(ws_vis, 8, 4, 12, 4, 'VISÃO', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('left', 'bottom'))
-    merge_and_set(ws_vis, 14, 4, 20, 4, 'PERÍODO', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('left', 'bottom'))
-    merge_and_set(ws_vis, 40, 4, 45, 4, 'DE (PERSONALIZADO)', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('center', 'bottom'))
-    merge_and_set(ws_vis, 48, 4, 54, 4, 'ATÉ (PERSONALIZADO)', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('center', 'bottom'))
+    # Filter Strip Labels (Row 4) & Rounded Clickable Selectors (Row 5) — NO Excel square outline_color!
+    merge_and_set(ws_vis, 2, 4, 6, 4, 'ESCRITÓRIO', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('left', 'center'))
+    merge_and_set(ws_vis, 8, 4, 12, 4, 'VISÃO', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('left', 'center'))
+    merge_and_set(ws_vis, 14, 4, 20, 4, 'PERÍODO', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('left', 'center'))
+    merge_and_set(ws_vis, 40, 4, 45, 4, 'DE (PERSONALIZADO)', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('center', 'center'))
+    merge_and_set(ws_vis, 48, 4, 54, 4, 'ATÉ (PERSONALIZADO)', FILL_PAGE, fnt(8.5, True, C_TXT_DIM), Alignment('center', 'center'))
 
     merge_and_set(ws_vis, 2, 5, 6, 5, 'SISCOM', FILL_WHITE, fnt(11.5, True, C_TXT_DARK), Alignment('center', 'center'))
     add_clickable_pill_caps(2, 5, 6, 5, C_BG_PAGE, radius_pt=7.5, name='OffPill')
@@ -643,15 +733,15 @@ def build_workbook():
     merge_and_set(ws_vis, 8, 5, 12, 5, 'Únicos', FILL_WHITE, fnt(11.5, True, C_TXT_DARK), Alignment('center', 'center'))
     add_clickable_pill_caps(8, 5, 12, 5, C_BG_PAGE, radius_pt=7.5, name='VisPill')
 
-    merge_and_set(ws_vis, 14, 5, 20, 5, 'Novembro', FILL_BAR, fnt(11.5, True, C_TXT_MAIN), Alignment('center', 'center'), outline_color=C_BRD_INPUT)
+    merge_and_set(ws_vis, 14, 5, 20, 5, 'Novembro', FILL_BAR, fnt(11.5, True, C_TXT_MAIN), Alignment('center', 'center'))
     add_clickable_pill_caps(14, 5, 20, 5, C_BG_PAGE, radius_pt=7.5, border_hex=C_BRD_INPUT, name='PerPill')
 
-    merge_and_set(ws_vis, 40, 5, 45, 5, date(2026, 11, 1), FILL_CARD, fnt(11, True, C_TXT_MAIN), Alignment('center', 'center'), num_format='dd/mm/yyyy', outline_color=C_BRD_INPUT)
+    merge_and_set(ws_vis, 40, 5, 45, 5, date(2026, 11, 1), FILL_CARD, fnt(11, True, C_TXT_MAIN), Alignment('center', 'center'), num_format='dd/mm/yyyy')
     add_clickable_pill_caps(40, 5, 45, 5, C_BG_PAGE, radius_pt=7.5, border_hex=C_BRD_INPUT, name='StartPill')
 
     merge_and_set(ws_vis, 46, 5, 47, 5, '→', FILL_PAGE, fnt(12, True, C_TXT_DIM), Alignment('center', 'center'))
 
-    merge_and_set(ws_vis, 48, 5, 54, 5, date(2026, 11, 27), FILL_CARD, fnt(11, True, C_TXT_MAIN), Alignment('center', 'center'), num_format='dd/mm/yyyy', outline_color=C_BRD_INPUT)
+    merge_and_set(ws_vis, 48, 5, 54, 5, date(2026, 11, 27), FILL_CARD, fnt(11, True, C_TXT_MAIN), Alignment('center', 'center'), num_format='dd/mm/yyyy')
     add_clickable_pill_caps(48, 5, 54, 5, C_BG_PAGE, radius_pt=7.5, border_hex=C_BRD_INPUT, name='EndPill')
 
     dv_off = DataValidation(type='list', formula1='"SISCOM,ABJ"', allow_blank=False)
@@ -696,8 +786,8 @@ def build_workbook():
     ]
 
     for ch_title, bcol, crow, sub_formula, foot_formula, k4_title, k4_fmt in cards_cfg:
-        # Card surface + rounded outer border (12pt radius!)
-        style_range(ws_vis, bcol, 7, bcol + 25, 31, fill=FILL_CARD, outline_color=C_BRD_CARD)
+        # Card surface + seamless rounded vector border (NO Excel square outline_color!)
+        style_range(ws_vis, bcol, 7, bcol + 25, 31, fill=FILL_CARD)
         add_rounded_box(bcol, 7, bcol + 25, 31, C_BG_PAGE, radius_pt=12.0, border_hex=C_BRD_CARD, name=f'Card_{ch_title}')
 
         # Header Row 8 & Subtitle Row 9
@@ -783,7 +873,7 @@ def build_workbook():
         for row_idx, r_start in enumerate((24, 27)):
             for box_idx, (c1, c2) in enumerate(kpi_spans):
                 k_lbl, k_formula, k_nfmt = kpi_defs[row_idx][box_idx]
-                style_range(ws_vis, c1, r_start, c2, r_start + 1, fill=FILL_KPI, outline_color=C_BRD_KPI)
+                style_range(ws_vis, c1, r_start, c2, r_start + 1, fill=FILL_KPI)
                 add_rounded_box(c1, r_start, c2, r_start + 1, C_BG_CARD, radius_pt=7.5, border_hex=C_BRD_KPI, name=f'KPI_{ch_title}_{row_idx}_{box_idx}')
 
                 ws_vis.merge_cells(start_row=r_start, start_column=c1, end_row=r_start, end_column=c2)
@@ -805,7 +895,7 @@ def build_workbook():
     # =========================================================================
     ws_vis.row_dimensions[32].height = 14
     ws_vis.row_dimensions[33].height = 28
-    style_range(ws_vis, 2, 33, 54, 40, fill=FILL_CARD, outline_color=C_BRD_CARD)
+    style_range(ws_vis, 2, 33, 54, 40, fill=FILL_CARD)
     add_rounded_box(2, 33, 54, 40, C_BG_PAGE, radius_pt=12.0, border_hex=C_BRD_CARD, name='RulesCard')
 
     merge_and_set(
