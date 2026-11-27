@@ -11,36 +11,29 @@ export function StageGuidePanel({
   selectedStageIndex,
   onSelectStage,
 }: StageGuidePanelProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <section className="mt-6 bg-[#1F1F23] border border-[#2C2C32] rounded-2xl overflow-hidden">
+    <section className="mt-5 bg-[#1F1F23] border border-[#2A2A30] rounded-2xl overflow-hidden">
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-[#242429] transition cursor-pointer"
+        className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#242429] transition cursor-pointer"
       >
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-[#2E2E33] flex items-center justify-center text-[#FAFAFA]">
-            <BookOpen className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-[#FAFAFA]">
-              Guia das Etapas e Regras do Ecossistema LeadSale
-            </h3>
-            <p className="text-xs text-[#A1A1AA]">
-              Entenda exatamente o que entra e o que fica de fora em cada etapa no Discador (Lemit Vox) e no AGV (Sinergy)
-            </p>
-          </div>
+          <BookOpen className="w-4 h-4 text-[#A1A1AA]" />
+          <span className="text-xs font-semibold text-[#D4D4D8]">
+            Descrição e regras de cada etapa (Discador e AGV)
+          </span>
         </div>
-        <span className="text-xs text-[#A1A1AA] flex items-center gap-1">
+        <span className="text-xs text-[#71717A] flex items-center gap-1">
           {isOpen ? (
             <>
               Recolher <ChevronUp className="w-4 h-4" />
             </>
           ) : (
             <>
-              Expandir <ChevronDown className="w-4 h-4" />
+              Ver regras <ChevronDown className="w-4 h-4" />
             </>
           )}
         </span>
